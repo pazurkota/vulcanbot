@@ -1,5 +1,8 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using vulcanbot.Dto;
+using vulcanbot.Service.Hebe;
 
 namespace vulcanbot.Model;
 
@@ -35,4 +38,28 @@ public class VulcanAccount
     public List<Exam> Exams { get; set; } = [];
     public List<Homework> Homeworks { get; set; } = [];
     public List<Lesson> Lessons { get; set; } = [];
+
+    public DeviceKey ToDeviceKey() => new(PrivatePemKey, CertificatePem, Fingerprint);
+
+    /// <summary>
+    /// Builds a Hebe data URL, e.g. <c>mobile/homework/byPupil</c>, from the unit's RestURL.
+    /// </summary>
+    public string HebeUrl(string endpoint)
+    {
+        var restUrl = RestUrl.TrimEnd('/');
+        if (!restUrl.EndsWith("/api", StringComparison.OrdinalIgnoreCase)) restUrl += "/api";
+
+        return $"{restUrl}/{endpoint}";
+    }
+
+    /// <summary>
+    /// URL of a <c>.../byPupil</c> endpoint filtered by date range, e.g. <c>mobile/exam/byPupil</c>.
+    /// </summary>
+    public string HebeByPupilUrl(string endpoint, DateOnly from, DateOnly to, int pageSize = HebeClient.PageSize) =>
+        HebeUrl(endpoint) +
+        $"?unitId={UnitId}" +
+        $"&pupilId={PupilId}" +
+        $"&dateFrom={from.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}" +
+        $"&dateTo={to.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}" +
+        $"&pageSize={pageSize}";
 }
